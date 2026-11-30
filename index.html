@@ -485,6 +485,12 @@
 
     <button class="btn-save-config" onclick="saveConfig()">Salvar configurações</button>
   </div>
+  <div style="text-align:center;padding:20px 16px 32px;color:var(--text-muted);font-size:12px;line-height:1.6">
+    <div style="font-weight:600;font-size:13px;color:var(--text)">Registro de Rotina PCPI</div>
+    <div>v2.0 — nov/2026</div>
+    <div style="margin-top:4px">Professor de Física · PCPI · Thiago V. Valério</div>
+    <div>EE Joaquim Murtinho — Campo Grande/MS</div>
+  </div>
 </div>
 
 <!-- VIEW: Professores -->
@@ -691,9 +697,9 @@ function deleteEntry(date, idx) {
   showToast('Registro removido');
 }
 
-function addEntry(text, cat, meta) {
+function addEntry(text, cat, meta, dateOverride) {
   if (!text.trim()) return;
-  const date = document.getElementById('dateInput').value;
+  const date = dateOverride || document.getElementById('dateInput').value;
   const all = getEntries();
   if (!all[date]) all[date] = [];
   const entry = { turno: currentTurno, cat: cat || 'livre', text: text.trim() };
@@ -701,7 +707,7 @@ function addEntry(text, cat, meta) {
   all[date].push(entry);
   saveEntries(all);
   loadEntries();
-  showToast('Registrado ✓');
+  if (!dateOverride) showToast('Registrado ✓');
 }
 
 function addFreeEntry() {
@@ -778,15 +784,24 @@ const MODAL_FORMS = {
         const today = document.getElementById('dateInput').value;
         return e.date === today;
       });
+      const espacoOpts = espacos.length
+        ? espacos.map(e => `<option value="${escHtml(e)}">${escHtml(e)}</option>`).join('')
+        : '<option value="Sala de Tecnologia Educacional (STE)">Sala de Tecnologia Educacional (STE)</option><option value="Sala de Vídeo (SdV)">Sala de Vídeo (SdV)</option>';
       const pasteSection = `
         <div class="form-group" style="margin-top:4px">
-          <label>Ou cole lista (Formulário Google)</label>
-          <textarea class="paste-area" id="mf_ste_paste" placeholder="Cole aqui as linhas da planilha do Forms:\nProf. João, Português, 2A, 1º e 2º Tempos\n..."></textarea>
+          <label>Ou cole lista (planilha)</label>
+          <div class="form-group" style="margin-bottom:6px">
+            <label style="font-size:11px;color:var(--text-muted)">Espaço para todos os registros importados</label>
+            <select id="mf_ste_paste_espaco">${espacoOpts}</select>
+          </div>
+          <textarea class="paste-area" id="mf_ste_paste" placeholder="Cole linhas da planilha (separadas por tab ou vírgula):\n30/11/2026  segunda-feira  Matutino  6º tempo  PROFESSOR  disciplina  turma\nou: Prof. João, Português, 2A, 1º e 2º Tempos"></textarea>
           <button class="btn-sm" style="margin-top:6px;width:100%" onclick="submitSTEPaste()">Importar lista</button>
         </div>`;
       return `
         ${datalist}
-        <div class="form-group"><label>Espaço</label>
+        <div class="form-group"><label>Espaço
+            <button class="btn-sm secondary" style="float:right;font-size:11px;padding:2px 8px" onclick="openModal('espaco_cadastro')">+ Gerenciar espaços</button>
+          </label>
           <select id="mf_espaco">
             ${espacos.map(e=>`<option>${escHtml(e)}</option>`).join('')}
           </select>
@@ -1047,6 +1062,22 @@ const MODAL_FORMS = {
     },
     afterBuild: () => renderProfList()
   },
+  espaco_cadastro: {
+    title: '🏫 Gerenciar espaços',
+    build: () => `
+      <div class="form-group">
+        <label>Novo espaço</label>
+        <div style="display:flex;gap:8px">
+          <input id="espacoNew" type="text" placeholder="Ex.: STE 2, Lab. de Física, Lab. de Biologia..." style="flex:1">
+          <button class="btn-sm" onclick="addEspaco()">Adicionar</button>
+        </div>
+      </div>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px" id="espacoList"></div>
+      <div class="btn-row" style="margin-top:16px">
+        <button class="btn-primary" onclick="closeModal()">Fechar</button>
+      </div>`,
+    afterBuild: () => renderEspacoList()
+  },
   destaque: {
     title: '🏆 Registrar destaque',
     build: () => `
@@ -1107,6 +1138,39 @@ function removeColaborador(i) {
   const sel = document.getElementById('mf_solicit');
   if (sel) sel.innerHTML = c.map(x=>`<option>${escHtml(x)}</option>`).join('');
   renderColaborList();
+}
+
+function renderEspacoList() {
+  const esp = getEspacosSTE();
+  const el = document.getElementById('espacoList');
+  if (!el) return;
+  el.innerHTML = esp.map((e, i) => `
+    <div style="display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--base);border-radius:6px;border:1px solid var(--border)">
+      <span style="flex:1;font-size:13px">${escHtml(e)}</span>
+      ${i < 2 ? '<span style="font-size:11px;color:var(--text-muted)">(padrão)</span>' : `<button onclick="removeEspaco(${i})" style="border:none;background:none;cursor:pointer;color:var(--text-muted);font-size:14px">✕</button>`}
+    </div>`).join('');
+}
+function addEspaco() {
+  const v = document.getElementById('espacoNew').value.trim();
+  if (!v) return;
+  const esp = getEspacosSTE();
+  if (esp.includes(v)) { showToast('Espaço já existe'); return; }
+  esp.push(v); saveEspacosSTE(esp);
+  document.getElementById('espacoNew').value = '';
+  renderEspacoList();
+  // Atualiza seletores abertos
+  ['mf_espaco','mf_ste_paste_espaco'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (sel) sel.innerHTML = esp.map(x=>`<option>${escHtml(x)}</option>`).join('');
+  });
+}
+function removeEspaco(i) {
+  const esp = getEspacosSTE(); esp.splice(i,1); saveEspacosSTE(esp);
+  renderEspacoList();
+  ['mf_espaco','mf_ste_paste_espaco'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (sel) sel.innerHTML = esp.map(x=>`<option>${escHtml(x)}</option>`).join('');
+  });
 }
 
 function renderReuniaoList() {
@@ -1245,24 +1309,69 @@ function submitSTE() {
 function submitSTEPaste() {
   const raw = document.getElementById('mf_ste_paste').value.trim();
   if (!raw) { showToast('Cole algum conteúdo'); return; }
+
+  // Espaço selecionado no seletor da importação (ou fallback)
+  const espacoEl = document.getElementById('mf_ste_paste_espaco');
+  const espaco = espacoEl ? espacoEl.value : (getEspacosSTE()[0] || 'Sala de Tecnologia Educacional (STE)');
+
   const lines = raw.split('\n').filter(l => l.trim());
-  const espacos = getEspacosSTE();
   let count = 0;
+
   lines.forEach(line => {
-    const parts = line.split(',').map(p => p.trim());
+    // Detecta se é formato planilha (tab) ou formato manual (vírgula)
+    const isTab = line.includes('\t');
+    const parts = isTab
+      ? line.split('\t').map(p => p.trim())
+      : line.split(',').map(p => p.trim());
+
     if (parts.length < 2) return;
-    const prof = parts[0];
-    const disc = parts[1] || '';
-    const turma = parts[2] || '';
-    const tempos = parts[3] || '';
-    const espaco = espacos[0] || 'Sala de Tecnologia Educacional (STE)';
-    let text = `Disponibilização da ${espaco} ao(à) professor(a) ${prof}${disc ? ', ' + disc : ''}`;
-    if (turma) text += `, turma(s) ${turma}`;
-    if (tempos) text += `, ${tempos}`;
+
+    let prof, disc, turma, turno, tempo, data;
+
+    if (isTab && parts.length >= 5) {
+      // Formato planilha: Data, Dia, Turno, Tempo, Professor, Componente
+      // Ex: 30/11/2026  segunda-feira  Matutino  6º tempo  LOREN MARIE...  sociologia
+      data  = parts[0] || '';
+      // parts[1] = dia da semana (ignorado)
+      turno = parts[2] || '';
+      tempo = parts[3] || '';
+      prof  = parts[4] || '';
+      disc  = parts[5] || '';
+      turma = '';
+    } else {
+      // Formato manual: professor, disciplina, turma, tempos
+      prof  = parts[0] || '';
+      disc  = parts[1] || '';
+      turma = parts[2] || '';
+      tempo = parts[3] || '';
+    }
+
+    if (!prof) return;
+
+    // Monta texto do registro
+    let text = `Disponibilização da ${espaco} ao(à) professor(a) ${prof}`;
+    if (disc)  text += `, ${disc}`;
+    if (turma) text += `, turma ${turma}`;
+    if (turno) text += `, ${turno}`;
+    if (tempo) text += `, ${tempo}`;
     text += '.';
-    addEntry(text, 'ste');
+
+    // Se vier data da planilha, usa ela; senão usa a data selecionada no app
+    if (data) {
+      // Converte dd/mm/yyyy → yyyy-mm-dd
+      const dm = data.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      const dateKey = dm ? `${dm[3]}-${dm[2]}-${dm[1]}` : null;
+      addEntry(text, 'ste', {}, dateKey);
+    } else {
+      addEntry(text, 'ste');
+    }
     count++;
   });
+
+  if (count === 0) {
+    showToast('Nenhuma linha reconhecida. Verifique o formato.');
+    return;
+  }
   showToast(`${count} registro(s) importado(s) ✓`);
   closeModal();
 }
