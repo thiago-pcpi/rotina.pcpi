@@ -172,6 +172,14 @@
   /* ── Novos estilos ── */
   .chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; background: var(--mat-light); color: var(--mat-dark); border: 1px solid var(--mat); }
+
+  /* ── Sugestões pré-preenchidas ── */
+  .sugestoes-wrap { margin-bottom: 10px; }
+  .sugestoes-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+  .sugestoes-list { display: flex; flex-wrap: wrap; gap: 5px; }
+  .sug-btn { display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; background: var(--base); color: var(--text); border: 1.5px solid var(--border); cursor: pointer; transition: all .12s; font-family: inherit; line-height: 1.3; text-align: left; }
+  .sug-btn:hover { background: var(--mat-light); color: var(--mat-dark); border-color: var(--mat); }
+  .sug-btn.ativo { background: var(--mat-light); color: var(--mat-dark); border-color: var(--mat); font-weight: 600; }
   .chip button { background: none; border: none; cursor: pointer; font-size: 13px; color: var(--mat-dark); padding: 0; line-height: 1; }
   .paste-area { width: 100%; border: 1.5px dashed var(--border); border-radius: var(--radius-sm); padding: 10px 12px; font-family: inherit; font-size: 13px; background: var(--base); color: var(--text); resize: vertical; min-height: 80px; }
   .paste-area:focus { outline: none; border-color: var(--mat); border-style: solid; }
@@ -487,7 +495,7 @@
   </div>
   <div style="text-align:center;padding:20px 16px 32px;color:var(--text-muted);font-size:12px;line-height:1.6">
     <div style="font-weight:600;font-size:13px;color:var(--text)">Registro de Rotina PCPI</div>
-    <div>v2.0 — nov/2026</div>
+    <div>v3.0 — dez/2026</div>
     <div style="margin-top:4px">Professor de Física · PCPI · Thiago V. Valério</div>
     <div>EE Joaquim Murtinho — Campo Grande/MS</div>
   </div>
@@ -717,6 +725,28 @@ function addFreeEntry() {
   ta.value = '';
 }
 
+// ── Sugestões pré-preenchidas ──
+function applySugestao(campoId, texto, btnEl) {
+  const el = document.getElementById(campoId);
+  if (!el) return;
+  el.value = texto;
+  el.focus();
+  // Destaca botão selecionado
+  if (btnEl) {
+    const wrap = btnEl.closest('.sugestoes-list');
+    if (wrap) wrap.querySelectorAll('.sug-btn').forEach(b => b.classList.remove('ativo'));
+    btnEl.classList.add('ativo');
+  }
+}
+function buildSugestoes(campoId, itens) {
+  return `<div class="sugestoes-wrap">
+    <div class="sugestoes-label">Sugestões</div>
+    <div class="sugestoes-list">
+      ${itens.map(t => `<button type="button" class="sug-btn" onclick="applySugestao('${campoId}', ${JSON.stringify(t)}, this)">${escHtml(t)}</button>`).join('')}
+    </div>
+  </div>`;
+}
+
 // ── Modal forms ──
 const MODAL_FORMS = {
   professor: {
@@ -750,19 +780,27 @@ const MODAL_FORMS = {
           </div>
         </div>
         ${multiList}
-        <div class="form-group"><label>Ação realizada</label>
-          <select id="mf_acao">
-            <option value="">Selecione...</option>
-            <option>Auxílio no uso de recurso tecnológico</option>
-            <option>Orientação sobre metodologia inovadora</option>
-            <option>Disponibilização de tutorial ou recurso digital</option>
-            <option>Elaboração conjunta de atividade/prova</option>
-            <option>Apresentação de ferramenta pedagógica</option>
-            <option>Acompanhamento de aula com tecnologia</option>
-            <option>Outra</option>
-          </select>
+        <div class="form-group"><label>Descrição da ação</label>
+          ${buildSugestoes('mf_comp', [
+            'Impressão e organização de materiais pedagógicos para o professor',
+            'Impressão e organização da ata do conselho de classe',
+            'Impressão da relação de notas para o conselho de classe',
+            'Formatação de avaliação/prova bimestral',
+            'Impressão de planejamentos do professor',
+            'Auxílio na configuração do Google Classroom',
+            'Auxílio no uso do livro digital (EDUTEC/Saraiva)',
+            'Elaboração de formulário de avaliação no Google Forms (gabarito automático)',
+            'Orientação sobre lançamento de notas no SGDE',
+            'Auxílio no uso de Inteligência Artificial para planejamento pedagógico',
+            'Auxílio no acesso ao e-mail EDUTEC / recuperação de senha',
+            'Orientação sobre rubricas pedagógicas',
+            'Elaboração de QR Code vinculado a atividade digital',
+            'Orientação sobre uso de plataformas pedagógicas (Quizizz, Kahoot, Genially...)',
+            'Adaptação de prova ampliada para estudante com necessidade específica',
+            'Elaboração de material de divulgação de ações e recados para a rede social da escola',
+          ])}
+          <textarea id="mf_comp" placeholder="Descreva ou edite a sugestão acima..." rows="3"></textarea>
         </div>
-        <div class="form-group"><label>Complemento (opcional)</label><textarea id="mf_comp" placeholder="Turma, plataforma, detalhes..."></textarea></div>
         <label style="display:flex;align-items:center;gap:10px;padding:10px 0;cursor:pointer;font-size:13px;font-weight:500">
           <input type="checkbox" id="mf_inov_flag" style="width:18px;height:18px;accent-color:var(--mat)">
           Inclui orientação sobre tecnologia / inovação
@@ -874,7 +912,15 @@ const MODAL_FORMS = {
             <option>participação em workshop</option>
           </select>
         </div>
-        <div class="form-group"><label>Observações (opcional)</label><textarea id="mf_estudo_obs" rows="2" placeholder="Detalhes adicionais, módulo, tema..."></textarea></div>
+        <div class="form-group"><label>Observações (opcional)</label>
+          ${buildSugestoes('mf_estudo_obs', [
+            'Estudo de documentos institucionais e comunicados internos (CIs)',
+            'Estudo e escrita do Plano de Ação do PCPI',
+            'Leitura e apropriação de orientações encaminhadas pela coordenação do PCPI',
+            'Pesquisa e curadoria de ferramentas digitais para o próximo encontro formativo',
+          ])}
+          <textarea id="mf_estudo_obs" rows="2" placeholder="Descreva ou edite a sugestão acima..."></textarea>
+        </div>
         <div class="btn-row">
           <button class="btn-secondary" onclick="closeModal()">Cancelar</button>
           <button class="btn-primary" onclick="submitEstudo()">Registrar</button>
@@ -896,7 +942,19 @@ const MODAL_FORMS = {
             ${colabs.map(c=>`<option>${escHtml(c)}</option>`).join('')}
           </select>
         </div>
-        <div class="form-group"><label>Descrição da ação</label><textarea id="mf_colab_desc" placeholder="Descreva a ação colaborativa realizada..."></textarea></div>
+        <div class="form-group"><label>Descrição da ação</label>
+          ${buildSugestoes('mf_colab_desc', [
+            'Colaboração na elaboração do formulário de pré-conselho com a coordenação',
+            'Colaboração na edição e impressão da ata do conselho de classe',
+            'Colaboração com a PCSA na organização e aplicação de avaliação externa (CAEd / FGV / OBMEP)',
+            'Colaboração no lançamento de horário no SGDE',
+            'Colaboração com a PCSA no tratamento de dados pré-RAV',
+            'Elaboração de levantamento estatístico de uso dos recursos tecnológicos',
+            'Organização, criação de ferramentas, tabulação e acompanhamento da execução da avaliação institucional interna',
+            'Elaboração de material de divulgação de ações e resultados para a rede social da escola',
+          ])}
+          <textarea id="mf_colab_desc" placeholder="Descreva ou edite a sugestão acima..." rows="3"></textarea>
+        </div>
         <div class="btn-row">
           <button class="btn-secondary" onclick="closeModal()">Cancelar</button>
           <button class="btn-primary" onclick="submitColab()">Registrar</button>
@@ -914,19 +972,20 @@ const MODAL_FORMS = {
   inovacao: {
     title: '💡 Ações inovadoras',
     build: () => `
-      <div class="form-group"><label>Tipo de ação</label>
-        <select id="mf_inov_tipo">
-          <option>Elaboração de material orientativo</option>
-          <option>Disponibilização de ferramenta digital pedagógica</option>
-          <option>Elaboração de rubrica de avaliação</option>
-          <option>Criação/aplicação de quiz pedagógico</option>
-          <option>Curadoria de sites, páginas e ferramentas digitais</option>
-          <option>Outra ação inovadora</option>
-        </select>
+      <div class="form-group"><label>Descrição da ação</label>
+        ${buildSugestoes('mf_inov_comp', [
+          'Apresentação de ferramenta pedagógica ao(à) professor(a) (Quizizz / Kahoot / Genially / Typeform / Amplify...)',
+          'Curadoria de ferramentas digitais para divulgação aos professores',
+          'Suporte a professor(a) na aplicação de quiz gamificado (Quizizz / Kahoot)',
+          'Orientação sobre Google Forms como ferramenta avaliativa (gabarito automático, embaralhamento)',
+          'Exposição de recurso de projeção via microscópio + Chromebook',
+          'Elaboração de rubrica de avaliação digital',
+          'Criação de QR Code vinculado a atividade ou recurso pedagógico digital',
+          'Elaboração de material de divulgação de ações e resultados para a rede social da escola',
+        ])}
+        <textarea id="mf_inov_comp" placeholder="Descreva ou edite a sugestão acima..." rows="3"></textarea>
       </div>
-      <div class="form-group"><label>Tema / ferramenta / assunto</label><input id="mf_inov_tema" type="text" placeholder="Ex.: Canva para Educação, rubrica de redação..."></div>
       <div class="form-group"><label>Destinatários (opcional)</label><input id="mf_inov_dest" type="text" placeholder="Professores de Português, turmas 3A/3B..."></div>
-      <div class="form-group"><label>Complemento (opcional)</label><textarea id="mf_inov_comp" rows="2" placeholder="Plataforma, objetivo pedagógico..."></textarea></div>
       <div class="btn-row">
         <button class="btn-secondary" onclick="closeModal()">Cancelar</button>
         <button class="btn-primary" onclick="submitInovacao()">Registrar</button>
@@ -936,7 +995,18 @@ const MODAL_FORMS = {
     title: '🔬 Projeto / iniciativa científica',
     build: () => `
       <div class="form-group"><label>Projeto / clube</label><input id="mf_proj_nome" type="text" placeholder="Nome do projeto ou clube"></div>
-      <div class="form-group"><label>Ação realizada</label><textarea id="mf_proj_acao" placeholder="Fomento, acompanhamento, organização..."></textarea></div>
+      <div class="form-group"><label>Ação realizada</label>
+        ${buildSugestoes('mf_proj_acao', [
+          'Desenvolvimento e manutenção do aplicativo AcompanhaProfJM',
+          'Desenvolvimento e manutenção do aplicativo Controle.JM (registro de atrasos e ocorrências)',
+          'Desenvolvimento de ferramenta de correção de gabaritos digitais',
+          'Manutenção e atualização da página de ferramentas pedagógicas (eejm2026.github.io)',
+          'Elaboração de formulário para banco de professores substitutos',
+          'Fomento, acompanhamento e organização do clube estudantil',
+          'Elaboração de material de divulgação de ações e resultados para a rede social da escola',
+        ])}
+        <textarea id="mf_proj_acao" placeholder="Descreva ou edite a sugestão acima..." rows="3"></textarea>
+      </div>
       <div class="btn-row">
         <button class="btn-secondary" onclick="closeModal()">Cancelar</button>
         <button class="btn-primary" onclick="submitProjeto()">Registrar</button>
@@ -952,7 +1022,17 @@ const MODAL_FORMS = {
             ${reunioes.map(r=>`<option>${escHtml(r)}</option>`).join('')}
           </select>
         </div>
-        <div class="form-group"><label>Contribuição do PCPI</label><textarea id="mf_reun_contrib" placeholder="Auxílio técnico, sugestão de práticas inovadoras, montagem de equipamento..."></textarea></div>
+        <div class="form-group"><label>Contribuição do PCPI (opcional)</label>
+          ${buildSugestoes('mf_reun_contrib', [
+            'alinhamento sobre uso de tecnologia e recursos da STE',
+            'apresentação de resultados e encaminhamentos do PCPI',
+            'orientações sobre práticas inovadoras e ferramentas digitais',
+            'montagem de equipamento de som e projeção',
+            'auxílio na organização do ambiente e suporte técnico',
+            'planejamento de ações conjuntas com a equipe gestora',
+          ])}
+          <textarea id="mf_reun_contrib" placeholder="Descreva ou edite a sugestão acima..." rows="2"></textarea>
+        </div>
         <div class="btn-row">
           <button class="btn-secondary" onclick="closeModal()">Cancelar</button>
           <button class="btn-primary" onclick="submitReuniao()">Registrar</button>
@@ -974,12 +1054,25 @@ const MODAL_FORMS = {
         <select id="mf_form_tipo">
           <option>Oficina</option>
           <option>Workshop</option>
+          <option>Jornada Formativa</option>
           <option>Apresentação de ferramenta</option>
           <option>Demonstração prática</option>
           <option>Capacitação</option>
+          <option>Participação em oficina externa (SED/COTED)</option>
         </select>
       </div>
-      <div class="form-group"><label>Tema / ferramenta</label><input id="mf_form_tema" type="text" placeholder="Ex: uso do Canva, Scratch, robótica..."></div>
+      <div class="form-group"><label>Tema / ferramenta</label>
+        ${buildSugestoes('mf_form_tema', [
+          'apresentação do PCPI e dos recursos de inovação disponíveis',
+          'uso do Canva para Educação',
+          'Educação Híbrida e metodologias ativas',
+          'Inteligência Artificial na prática pedagógica',
+          'Google Workspace para professores (Forms, Classroom, Apresentações)',
+          'criação de quizzes gamificados (Quizizz / Kahoot)',
+          'robótica educacional e pensamento computacional',
+        ])}
+        <input id="mf_form_tema" type="text" placeholder="Descreva ou edite a sugestão acima...">
+      </div>
       <div class="form-group"><label>Professores participantes</label><input id="mf_form_prof" type="text" placeholder="Ex: Ana, Matemática; João, Ciências — ou 'corpo docente'"></div>
       <div class="form-group"><label>Local (opcional)</label><input id="mf_form_local" type="text" placeholder="Ex: STE, sala dos professores, PL..."></div>
       <div class="btn-row">
@@ -1010,7 +1103,20 @@ const MODAL_FORMS = {
   livre: {
     title: '✏️ Entrada livre',
     build: () => `
-      <div class="form-group"><label>Registro</label><textarea id="mf_livre" rows="5" placeholder="Descreva a ação no padrão SGDE (iniciar com substantivo: Auxílio, Elaboração, Disponibilização, Participação...)"></textarea></div>
+      <div class="form-group"><label>Registro</label>
+        ${buildSugestoes('mf_livre', [
+          'Abertura e acompanhamento de chamado técnico de conectividade',
+          'Organização e higienização da STE / equipamentos',
+          'Elaboração de etiquetas para identificação de equipamentos',
+          'Aplicação de avaliação externa na STE (CAEd / FGV / OBMEP)',
+          'Lançamento de gabaritos no sistema (FGV / ACA / CAEd)',
+          'Cadastro de alunos em plataformas externas (CAEd / PASSE UFMS / Olimpo...)',
+          'Montagem de estrutura de som e projeção para evento institucional (a pedido da gestão)',
+          'Apoio na organização de espaços para evento institucional',
+          'Elaboração de material de divulgação de ações e resultados para a rede social da escola',
+        ])}
+        <textarea id="mf_livre" rows="4" placeholder="Descreva ou edite a sugestão acima (iniciar com substantivo: Auxílio, Elaboração, Disponibilização, Participação...)"></textarea>
+      </div>
       <div class="btn-row">
         <button class="btn-secondary" onclick="closeModal()">Cancelar</button>
         <button class="btn-primary" onclick="submitLivre()">Registrar</button>
@@ -1269,10 +1375,9 @@ function setProfMode(mode) {
 
 // ── Submit handlers ──
 function submitProf() {
-  const acao = document.getElementById('mf_acao').value;
   const comp = document.getElementById('mf_comp').value.trim();
   const inov = document.getElementById('mf_inov_flag') ? document.getElementById('mf_inov_flag').checked : false;
-  if (!acao) { showToast('Selecione a ação realizada'); return; }
+  if (!comp) { showToast('Descreva a ação realizada'); return; }
 
   if (_profMode === 'multi') {
     const checks = document.querySelectorAll('#mf_multi_list input[type=checkbox]:checked');
@@ -1280,7 +1385,7 @@ function submitProf() {
     checks.forEach(cb => {
       const profFull = cb.value;
       const profNome = cb.dataset.nome || profFull;
-      const text = `${acao} ao(à) professor(a) ${profFull}${comp ? ', ' + comp : ''}.`;
+      const text = `${comp} — professor(a) ${profFull}.`;
       addEntry(text, 'professor', { inovacao: inov, profNome });
     });
     closeModal();
@@ -1288,7 +1393,7 @@ function submitProf() {
   } else {
     const prof = document.getElementById('mf_prof').value.trim();
     if (!prof) { showToast('Informe o professor'); return; }
-    const text = `${acao} ao(à) professor(a) ${prof}${comp ? ', ' + comp : ''}.`;
+    const text = prof ? `${comp} — professor(a) ${prof}.` : comp;
     closeModal(); addEntry(text, 'professor', { inovacao: inov, profNome: prof });
   }
 }
@@ -1426,14 +1531,11 @@ function submitColab() {
   closeModal(); addEntry(text, 'colaborativa');
 }
 function submitInovacao() {
-  const tipo = document.getElementById('mf_inov_tipo').value;
-  const tema = document.getElementById('mf_inov_tema').value.trim();
-  const dest = document.getElementById('mf_inov_dest').value.trim();
   const comp = document.getElementById('mf_inov_comp').value.trim();
-  if (!tema) { showToast('Informe o tema/ferramenta'); return; }
-  let text = `${tipo}: ${tema}`;
+  const dest = document.getElementById('mf_inov_dest').value.trim();
+  if (!comp) { showToast('Descreva a ação'); return; }
+  let text = comp;
   if (dest) text += ` — destinatários: ${dest}`;
-  if (comp) text += `. ${comp}`;
   if (!text.endsWith('.')) text += '.';
   closeModal(); addEntry(text, 'inovacao');
 }
@@ -1638,18 +1740,159 @@ function renderReport() {
 }
 
 // ── Export XLSX ──
+// ── Helpers de exportação agrupada ──────────────────────────────────────────
+
+// Corrige o turno para o que Thiago estava presente (regra SGDE).
+// Usa os próprios pcpi_entries: se ele tem registro naquele turno no dia = estava lá.
+function turnoSGDE(dateISO, turno) {
+  const all = getEntries();
+  const dayEntries = all[dateISO] || [];
+  const presentes = [...new Set(dayEntries.map(e => e.turno))];
+  if (presentes.includes(turno)) return turno;
+  for (const t of ['mat','ves','not']) {
+    if (presentes.includes(t)) return t;
+  }
+  return turno; // fallback: mantém original
+}
+
+// Extrai o número do tempo de strings como "1º tempo", "2º tempo", "3º e 4º Tempos", etc.
+function extraiTempos(texto) {
+  if (!texto) return [];
+  // Captura todos os números ordinais encontrados
+  const matches = [...texto.matchAll(/(\d+)[ºo°]/gi)];
+  return matches.map(m => parseInt(m[1]));
+}
+
+// Formata lista de tempos: [1,2,3,4,5,6] → "1º ao 6º tempo"; [1,3] → "1º e 3º tempos"
+function formataTempos(nums) {
+  if (!nums || nums.length === 0) return '';
+  const sorted = [...new Set(nums)].sort((a,b) => a-b);
+  if (sorted.length === 1) return `${sorted[0]}º tempo`;
+  // Verifica se é sequência contínua
+  const isContinuo = sorted.every((v,i) => i === 0 || v === sorted[i-1]+1);
+  if (isContinuo && sorted.length > 2) return `${sorted[0]}º ao ${sorted[sorted.length-1]}º tempo`;
+  if (sorted.length === 2) return `${sorted[0]}º e ${sorted[1]}º tempos`;
+  const ultimo = sorted.pop();
+  return `${sorted.join('º, ')}º e ${ultimo}º tempos`;
+}
+
+// Agrupa registros STE: mesmo professor + mesmo espaço + mesmo dia + mesmo turno → consolida tempos
+function agrupaRegistrosSTE(entries, dateISO) {
+  // Padrão: "Disponibilização da/do X ao(à) professor(a) NOME, DISC, TURNO, Nº tempo."
+  const regex = /^Disponibilização d[ao] (.+?) ao\(à\) professor\(a\) (.+?),\s*(.+?),\s*(.+?),\s*(.+?)\.$/;
+  const grupos = {}; // chave: espaco|prof|disc|turno_sgde
+  const outros = []; // STE que não casam no padrão
+
+  entries.forEach(e => {
+    if (e.cat !== 'ste') return;
+    const m = e.text.match(regex);
+    if (!m) { outros.push(e); return; }
+    const [, espaco, prof, disc, turnoRaw, tempoRaw] = m;
+    const turnoReal = { matutino:'mat', vespertino:'ves', noturno:'not',
+                        mat:'mat', ves:'ves', not:'not' }[turnoRaw.trim().toLowerCase()] || e.turno;
+    const turnoCorrigido = turnoSGDE(dateISO, turnoReal);
+    // Normaliza para lowercase na chave (evita duplicar por variação de caixa como HISTORIA/História)
+    const discKey = disc.trim().toLowerCase();
+    const chave = `${espaco}|${prof.trim().toUpperCase()}|${discKey}|${turnoCorrigido}`;
+    // Mantém a grafia title-case do primeiro registro encontrado
+    if (!grupos[chave]) {
+      const discNorm = disc.trim().replace(/\b\w/g, c => c.toUpperCase()).replace(/\b(\w)(\w+)/g, (_, h, t) => h + t.toLowerCase());
+      grupos[chave] = { espaco, prof: prof.trim(), disc: discNorm, turno: turnoCorrigido, tempos: [] };
+    }
+    grupos[chave].tempos.push(...extraiTempos(tempoRaw));
+  });
+
+  const resultado = [];
+  for (const g of Object.values(grupos)) {
+    const temposStr = g.tempos.length > 0 ? `, ${formataTempos(g.tempos)}` : '';
+    resultado.push({
+      turno: g.turno,
+      cat: 'ste',
+      text: `Disponibilização da ${g.espaco} ao(à) professor(a) ${g.prof}, ${g.disc}${temposStr}.`
+    });
+  }
+  // Mantém a ordem: mat → ves → not
+  resultado.sort((a,b) => ['mat','ves','not'].indexOf(a.turno) - ['mat','ves','not'].indexOf(b.turno));
+  return [...resultado, ...outros];
+}
+
+// Agrupa registros de Equipamento: mesmo dia + mesmo turno → uma linha com todos os professores
+function agrupaRegistrosEquip(entries, dateISO) {
+  // Padrão: "Gerenciamento do agendamento de EQUIP via ... — professor(a) PROF (OBS)."
+  const regex = /^Gerenciamento do agendamento de (.+?) via .+? — professor\(a\) (.+?)(?:\s*\((.+?)\))?\.$/;
+  const grupos = {}; // chave: turno_sgde
+
+  entries.forEach(e => {
+    if (e.cat !== 'equipamento') return;
+    const m = e.text.match(regex);
+    const turnoCorrigido = turnoSGDE(dateISO, e.turno);
+    if (!grupos[turnoCorrigido]) grupos[turnoCorrigido] = [];
+    if (m) {
+      const [, equip, prof, obs] = m;
+      grupos[turnoCorrigido].push({ equip: equip.trim(), prof: prof.trim(), obs: obs ? obs.trim() : '' });
+    } else {
+      // Registro não padrão: guarda texto bruto para não perder
+      grupos[turnoCorrigido].push({ raw: e.text });
+    }
+  });
+
+  const resultado = [];
+  const ordemTurno = ['mat','ves','not'];
+  for (const turno of ordemTurno) {
+    const itens = grupos[turno];
+    if (!itens || itens.length === 0) continue;
+    const raws = itens.filter(i => i.raw);
+    const estruturados = itens.filter(i => !i.raw);
+    if (estruturados.length > 0) {
+      const profsList = estruturados.map(i => {
+        const obs = i.obs ? ` (${i.obs})` : '';
+        return `${i.prof}, ${i.equip}${obs}`;
+      }).join('.\n');
+      resultado.push({
+        turno,
+        cat: 'equipamento',
+        text: `Gerenciamento do agendamento de equipamentos via Formulários Google, Planilhas Google e Agenda Google — professores:\n${profsList}.`
+      });
+    }
+    raws.forEach(r => resultado.push({ turno, cat: 'equipamento', text: r.raw }));
+  }
+  return resultado;
+}
+
+// ── exportXLSX (com agrupamento SGDE) ───────────────────────────────────────
 function exportXLSX() {
   const month = document.getElementById('reportMonth').value;
   const all = getEntries();
   const days = Object.keys(all).filter(d => d.startsWith(month)).sort();
-  const cfg = getCfg();
   if (days.length === 0) { showToast('Nenhum dado para exportar'); return; }
+
   const rows = [['Data','Dia da semana','Turno','Categoria','Registro']];
   const diasSemana = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+  const ordemTurno = ['mat','ves','not'];
+
   days.forEach(day => {
     const [y,m,d] = day.split('-');
-    rows.push(...all[day].map(e => [`${d}/${m}/${y}`, diasSemana[new Date(y,m-1,d).getDay()], turnoLabel(e.turno), catLabel(e.cat), e.text]));
+    const dataFmt = `${d}/${m}/${y}`;
+    const diaSem = diasSemana[new Date(y,m-1,d).getDay()];
+    const entradas = all[day] || [];
+
+    // Separa STE e equipamentos para agrupar; o resto sai direto com correção de turno
+    const steAgrupado    = agrupaRegistrosSTE(entradas, day);
+    const equipAgrupado  = agrupaRegistrosEquip(entradas, day);
+    const demais         = entradas.filter(e => e.cat !== 'ste' && e.cat !== 'equipamento');
+
+    // Monta todas as linhas do dia ordenadas por turno
+    const todasLinhas = [
+      ...demais.map(e => ({ ...e, turno: turnoSGDE(day, e.turno) })),
+      ...steAgrupado,
+      ...equipAgrupado
+    ].sort((a,b) => ordemTurno.indexOf(a.turno) - ordemTurno.indexOf(b.turno));
+
+    todasLinhas.forEach(e => {
+      rows.push([dataFmt, diaSem, turnoLabel(e.turno), catLabel(e.cat), e.text]);
+    });
   });
+
   if (typeof XLSX !== 'undefined') {
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.aoa_to_sheet(rows);
